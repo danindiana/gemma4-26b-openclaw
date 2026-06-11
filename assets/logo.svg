@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="880" height="220" viewBox="0 0 880 220" role="img" aria-label="gemma4:26b on OpenClaw">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#161b22"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#58a6ff"/>
+      <stop offset="0.5" stop-color="#a371f7"/>
+      <stop offset="1" stop-color="#3fb950"/>
+    </linearGradient>
+    <linearGradient id="nv" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#76B900"/>
+      <stop offset="1" stop-color="#3fb950"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3.2" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="880" height="220" rx="18" fill="url(#bg)"/>
+  <rect x="2.5" y="2.5" width="875" height="215" rx="16" fill="none" stroke="#30363d" stroke-width="2"/>
+  <rect x="0" y="0" width="880" height="6" rx="3" fill="url(#accent)"/>
+
+  <!-- left emblem: stacked GPU dies feeding a claw -->
+  <g transform="translate(60,52)" filter="url(#glow)">
+    <!-- two GPU dies -->
+    <g stroke="#0d1117" stroke-width="2">
+      <rect x="0"  y="6"  width="58" height="40" rx="6" fill="url(#nv)"/>
+      <rect x="14" y="58" width="58" height="40" rx="6" fill="url(#nv)" opacity="0.85"/>
+    </g>
+    <!-- die contacts -->
+    <g fill="#0d1117" opacity="0.55">
+      <rect x="8"  y="12" width="42" height="4" rx="2"/>
+      <rect x="8"  y="20" width="42" height="4" rx="2"/>
+      <rect x="8"  y="28" width="42" height="4" rx="2"/>
+      <rect x="22" y="64" width="42" height="4" rx="2"/>
+      <rect x="22" y="72" width="42" height="4" rx="2"/>
+      <rect x="22" y="80" width="42" height="4" rx="2"/>
+    </g>
+    <!-- claw: three curved talons -->
+    <g fill="none" stroke="url(#accent)" stroke-width="7" stroke-linecap="round">
+      <path d="M96 4 C 140 18, 150 54, 120 86"/>
+      <path d="M104 26 C 150 40, 158 76, 126 104"/>
+      <path d="M92 48 C 138 62, 144 96, 110 118"/>
+    </g>
+    <circle cx="120" cy="86" r="5.5" fill="#3fb950"/>
+    <circle cx="126" cy="104" r="5.5" fill="#a371f7"/>
+    <circle cx="110" cy="118" r="5.5" fill="#58a6ff"/>
+  </g>
+
+  <!-- wordmark -->
+  <g font-family="'Helvetica Neue',Helvetica,Arial,sans-serif">
+    <text x="250" y="92" font-size="40" font-weight="700" fill="#e6edf3">gemma4<tspan fill="#58a6ff">:26b</tspan><tspan fill="#8b949e" font-size="26">-a4b-it-q4_K_M</tspan></text>
+    <text x="252" y="132" font-size="26" font-weight="600" fill="#8b949e">on <tspan fill="#a371f7" font-weight="700">OpenClaw</tspan> <tspan fill="#484f58">·</tspan> local Ollama <tspan fill="#484f58">·</tspan> dual <tspan fill="#76B900" font-weight="700">NVIDIA</tspan> GPUs</text>
+    <!-- spec chips -->
+    <g font-size="13.5" font-weight="700">
+      <rect x="252" y="150" width="172" height="26" rx="13" fill="#21262d" stroke="#30363d"/>
+      <text x="338" y="167.5" fill="#3fb950" text-anchor="middle">25.8B MoE · ~4B active</text>
+      <rect x="432" y="150" width="118" height="26" rx="13" fill="#21262d" stroke="#30363d"/>
+      <text x="491" y="167.5" fill="#58a6ff" text-anchor="middle">ctx 73,728 (72K)</text>
+      <rect x="558" y="150" width="120" height="26" rx="13" fill="#21262d" stroke="#30363d"/>
+      <text x="618" y="167.5" fill="#76B900" text-anchor="middle">21 GB · 100% GPU</text>
+      <rect x="686" y="150" width="134" height="26" rx="13" fill="#21262d" stroke="#30363d"/>
+      <text x="753" y="167.5" fill="#d29922" text-anchor="middle">tools · vision · think</text>
+    </g>
+  </g>
+</svg>

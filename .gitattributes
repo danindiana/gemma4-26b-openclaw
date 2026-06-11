@@ -1,0 +1,7 @@
+# This repo is documentation: keep Graphviz/SVG out of language stats so GitHub
+# reports it as Markdown-dominant, and render diagram sources as docs.
+*.dot   linguist-documentation
+*.svg   linguist-documentation
+*.svg   -linguist-detectable
+diagrams/*  linguist-documentation
+assets/*    linguist-documentation

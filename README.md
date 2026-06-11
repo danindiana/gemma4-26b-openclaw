@@ -1,4 +1,28 @@
-# gemma4:26b-a4b-it-q4_K_M → OpenClaw
+<p align="center">
+  <img src="assets/logo.svg" alt="gemma4:26b on OpenClaw" width="100%">
+</p>
+
+<h1 align="center">gemma4:26b-a4b-it-q4_K_M → OpenClaw</h1>
+
+<p align="center">
+  <img alt="model" src="https://img.shields.io/badge/model-gemma4%3A26b--a4b-58a6ff">
+  <img alt="params" src="https://img.shields.io/badge/params-25.8B%20MoE%20%C2%B7%20~4B%20active-3fb950">
+  <img alt="quant" src="https://img.shields.io/badge/quant-Q4__K__M-a371f7">
+  <img alt="context" src="https://img.shields.io/badge/context-73%2C728%20(72K)-58a6ff">
+  <img alt="capabilities" src="https://img.shields.io/badge/caps-tools%20%C2%B7%20vision%20%C2%B7%20thinking-d29922">
+  <br>
+  <img alt="Ollama" src="https://img.shields.io/badge/Ollama-0.22.1-black?logo=ollama&logoColor=white">
+  <img alt="OpenClaw" src="https://img.shields.io/badge/OpenClaw-2026.6.1-orange">
+  <img alt="diagrams" src="https://img.shields.io/badge/diagrams-Graphviz%20%C3%978-c9510c?logo=graphviz&logoColor=white">
+  <img alt="license" src="https://img.shields.io/badge/license-MIT-3fb950">
+  <img alt="status" src="https://img.shields.io/badge/status-live%20%E2%9C%93-3fb950">
+  <br>
+  <img alt="GPU0" src="https://img.shields.io/badge/GPU0-RTX%205080%20%C2%B7%2013.0%2F16.3%20GB-76B900?logo=nvidia&logoColor=white">
+  <img alt="GPU1" src="https://img.shields.io/badge/GPU1-RTX%203080%20%C2%B7%207.7%2F10.2%20GB-76B900?logo=nvidia&logoColor=white">
+  <img alt="placement" src="https://img.shields.io/badge/placement-100%25%20GPU%20%C2%B7%20no%20CPU%20offload-76B900?logo=nvidia&logoColor=white">
+</p>
+
+> Public repo: **https://github.com/danindiana/gemma4-26b-openclaw**
 
 Running **Gemma 4 26B (MoE, ~4B active)** as the default agent model for the
 [OpenClaw](https://openclaw.ai) agent harness, locally on Ollama, across two consumer NVIDIA
@@ -220,6 +244,10 @@ wire into Claude Code local-offload hooks.
 .
 ├── README.md                       ← you are here (verbose, image-rich)
 ├── SESSION.md                      ← full chronological session log
+├── LICENSE                         ← MIT
+├── assets/
+│   ├── logo.svg                    ← banner logo (vector)
+│   └── logo.png                    ← banner logo (raster fallback)
 └── diagrams/
     ├── README.md                   ← diagram index
     ├── 01_system_architecture.{dot,png,svg}
