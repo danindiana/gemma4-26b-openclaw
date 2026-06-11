@@ -1,0 +1,44 @@
+// Human-operator visibility: what you can confirm vs what you must infer
+digraph operator_visibility {
+  rankdir=LR;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="Human-Operator Visibility — observable ground truth vs opaque/inferred state";
+  labelloc=t; fontsize=16;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e", fontname="Helvetica", fontcolor="#8b949e", fontsize=10];
+
+  op [label="Operator question:\n'Is gemma actually running my turn?'", fillcolor="#58a6ff", shape=oval];
+
+  subgraph cluster_visible {
+    label="VISIBLE — directly confirmable"; color="#3fb950"; fontcolor="#3fb950"; style="rounded";
+    v1 [label="openclaw agent --json\n→ executionTrace.winnerModel\n+ attempts[] + fallbackUsed", fillcolor="#3fb950"];
+    v2 [label="ollama ps\n→ loaded model, CONTEXT, PROCESSOR (GPU%)", fillcolor="#3fb950"];
+    v3 [label="nvidia-smi\n→ per-GPU VRAM used/total", fillcolor="#3fb950"];
+    v4 [label="openclaw gateway status\n→ pid, active/sub state, probe ok", fillcolor="#3fb950"];
+    v5 [label="openclaw config get/validate\n→ DISK intent (primary, models[])", fillcolor="#3fb950"];
+    v6 [label="config-audit.jsonl\n→ every config write (argv, hashes)", fillcolor="#3fb950"];
+    v7 [label="session JSONL + .trajectory.jsonl\n→ full transcript + tool calls", fillcolor="#3fb950"];
+    v8 [label="exec-approval prompt\n→ proposed command before it runs", fillcolor="#3fb950"];
+  }
+
+  subgraph cluster_opaque {
+    label="OPAQUE — must be inferred / easy to miss"; color="#d29922"; fontcolor="#d29922"; style="rounded";
+    o1 [label="WHICH session a bare `agent` call reuses\n(model pinned silently at creation)", fillcolor="#d29922"];
+    o2 [label="In-memory gateway config DRIFT\nvs disk (until restart)", fillcolor="#f85149"];
+    o3 [label="Silent model FALLBACK\n(winnerModel != configured primary)", fillcolor="#f85149"];
+    o4 [label="Compaction firing mid-turn\n(trims transcript invisibly)", fillcolor="#d29922"];
+    o5 [label="Tool call GATED & dropped in\nnon-interactive mode (no auto-run)", fillcolor="#d29922"];
+    o6 [label="Model self-report is UNRELIABLE\n(gemma claimed to be deepseek)", fillcolor="#f85149"];
+  }
+
+  op -> v1; op -> o1;
+  v1 -> o3 [label="cross-check catches", color="#3fb950"];
+  v5 -> o2 [label="disk != memory; restart reconciles", color="#d29922"];
+  v7 -> o4 [label="diff transcript to spot trims", color="#d29922"];
+  v8 -> o5 [label="surfaced but not executed", color="#d29922"];
+  v1 -> o6 [label="trust trace, not the text", color="#3fb950"];
+
+  rule [label="OPERATING RULE:\ntrust OS-level ground truth (executionTrace, ollama ps, nvidia-smi)\nover anything the model says about itself.\nAfter any config change: restart gateway, then verify with a FRESH session.", fillcolor="#21262d", fontcolor="#c9d1d9", shape=note];
+  o3 -> rule [style=invis];
+}

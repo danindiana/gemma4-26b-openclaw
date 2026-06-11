@@ -1,0 +1,23 @@
+// Lessons learned from wiring gemma4:26b into OpenClaw
+digraph lessons {
+  rankdir=LR;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="Lessons Learned — gemma4:26b-a4b-it-q4_K_M → OpenClaw";
+  labelloc=t; fontsize=16;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e"];
+
+  obs [label="Observations", fillcolor="#58a6ff", shape=oval];
+
+  l1 [label="Gateway is a long-running DAEMON.\nConfig edits land on disk but the live\ngateway keeps in-memory config.\n→ `openclaw gateway restart` after every edit.", fillcolor="#d29922"];
+  l2 [label="Sessions PIN their model at creation.\nA bare `agent` call reuses an old session\n(pinned to the previous model).\n→ use a fresh --session-key to test a new default.", fillcolor="#d29922"];
+  l3 [label="--json executionTrace.winnerModel is\nthe SOURCE OF TRUTH for which model ran.\nThe model's self-report is unreliable\n(gemma claimed to be deepseek).", fillcolor="#a371f7"];
+  l4 [label="Compaction floor (reserveTokensFloor=20000)\nvs contextWindow is a hard gate.\nToo-small ctx → 'Already compacted' error\nBEFORE the model is ever called.", fillcolor="#f85149"];
+  l5 [label="MoE active params != KV-cache cost.\n~4B active speeds compute, but KV cache\nscales with layers/heads. Context size,\nnot expert count, drives VRAM.", fillcolor="#3fb950"];
+  l6 [label="Raw /api/chat tool test is the cheap\nPRE-FLIGHT gate. Confirm tool_calls work\nat the Ollama layer before touching OpenClaw.", fillcolor="#3fb950"];
+  l7 [label="Native context (262144) is NOT usable\ncontext. VRAM-bound; capped at 73728 (72K) to\nstay 100% on GPU (21GB, no CPU offload).", fillcolor="#d29922"];
+  l8 [label="config validate + a backup copy before\nediting openclaw.json = cheap safety.\nconfig-audit.jsonl records every write.", fillcolor="#3fb950"];
+
+  obs -> {l1 l2 l3 l4 l5 l6 l7 l8};
+}

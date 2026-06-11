@@ -1,0 +1,40 @@
+// Future directions for the gemma4:26b OpenClaw integration
+digraph future {
+  rankdir=LR;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="Future Directions — gemma4:26b on OpenClaw";
+  labelloc=t; fontsize=16;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e"];
+
+  root [label="gemma4:26b live as default", fillcolor="#58a6ff", shape=oval];
+
+  subgraph cluster_robust {
+    label="Robustness"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    f1 [label="Modelfile fork to pin num_ctx\nindependent of openclaw config\n(FROM gemma4:26b + PARAMETER num_ctx)", fillcolor="#3fb950"];
+    f2 [label="Automated smoke test:\nassert executionTrace.winnerModel\nafter every config/gateway change", fillcolor="#3fb950"];
+    f3 [label="Lower reserveTokensFloor OR document\nminimum ctx per model in config comments", fillcolor="#d29922"];
+  }
+
+  subgraph cluster_capability {
+    label="Capability expansion"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    f4 [label="Exploit VISION capability\n(image inputs unused today)", fillcolor="#a371f7"];
+    f5 [label="Tune thinking level\n--thinking off|low|medium|high\nvs latency / quality", fillcolor="#a371f7"];
+    f6 [label="Per-agent model routing\n(routing rules: code→coder model,\nchat→gemma, sysadmin→nemotron)", fillcolor="#a371f7"];
+  }
+
+  subgraph cluster_perf {
+    label="Performance / VRAM"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    f7 [label="Map the VRAM/ctx ladder\n(32k→...→128k) for this MoE,\nfind max ctx that stays 100% GPU", fillcolor="#d29922"];
+    f8 [label="Benchmark vs qwen3.5:27b /\nnemotron-cascade-2 as default\n(quality, tool reliability, tok/s)", fillcolor="#d29922"];
+  }
+
+  subgraph cluster_integ {
+    label="Integration"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    f9 [label="Wire into Claude Code offload hooks\n(oc-logtriage / oc-codereview / ask-local)\nas the local reasoning model", fillcolor="#3fb950"];
+    f10[label="TUI default-launch wrapper\n(kitty/xterm) mirroring nemotron setup", fillcolor="#3fb950"];
+  }
+
+  root -> {f1 f2 f3 f4 f5 f6 f7 f8 f9 f10};
+}

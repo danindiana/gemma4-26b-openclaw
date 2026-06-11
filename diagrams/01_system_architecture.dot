@@ -1,0 +1,66 @@
+// System architecture: gemma4:26b-a4b-it-q4_K_M driving OpenClaw on worlock
+digraph system_architecture {
+  rankdir=TB;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="System Architecture — gemma4:26b-a4b-it-q4_K_M → OpenClaw (worlock, 2026-06-11)";
+  labelloc=t; fontsize=18;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e", fontname="Helvetica", fontcolor="#8b949e", fontsize=10];
+
+  // --- actors / entry ---
+  operator [label="Human operator (jeb)\nshell / TUI", fillcolor="#58a6ff", shape=oval];
+  cli      [label="openclaw CLI 2026.6.1\n~/.nvm/.../bin/openclaw\nchat | agent | config | gateway", fillcolor="#58a6ff"];
+
+  // --- control plane: gateway ---
+  subgraph cluster_gateway {
+    label="OpenClaw Gateway (control plane)"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    gateway  [label="gateway daemon\nopenclaw-gateway.service (systemd)\nws://127.0.0.1:18789 (loopback only)\npid live in-memory config", fillcolor="#a371f7"];
+    runner   [label="embedded agent runner\nbuilds prompt, drives tool loop", fillcolor="#a371f7"];
+    sessions [label="session store (per agent)\n~/.openclaw/agents/main/sessions/*.jsonl\nMODEL PINNED AT CREATION", fillcolor="#d29922"];
+    approvals[label="exec-approvals\nunix socket + token\nexec-approvals.json", fillcolor="#d29922"];
+  }
+
+  // --- config ---
+  subgraph cluster_config {
+    label="Config (disk, source of intent)"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    cfg      [label="~/.openclaw/openclaw.json\n(atomic rename writes; config-audit.jsonl)", fillcolor="#3fb950"];
+    cfgmodel [label=".models.providers.ollama.models[]\n+ gemma4:26b-a4b-it-q4_K_M\n  reasoning:true  contextWindow:73728\n  params.num_ctx:73728", fillcolor="#3fb950"];
+    cfgprim  [label=".agents.defaults.model.primary\n= ollama/gemma4:26b-a4b-it-q4_K_M", fillcolor="#3fb950"];
+    cfgcomp  [label=".agents.defaults.compaction\n.reserveTokensFloor = 20000", fillcolor="#d29922"];
+    bak      [label="openclaw.json.pre-gemma26b\n(rollback snapshot)", fillcolor="#8b949e"];
+  }
+
+  // --- inference plane: ollama + GPUs ---
+  subgraph cluster_ollama {
+    label="Inference plane"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    ollama   [label="Ollama 0.22.1\nollama.service (systemd, native)\nhttp://127.0.0.1:11434\nOLLAMA_MAX_LOADED_MODELS=2", fillcolor="#58a6ff"];
+    api      [label="POST /api/chat  (stream, tools[])\nPOST /api/show (capabilities)", fillcolor="#79c0ff"];
+    model    [label="gemma4:26b-a4b-it-q4_K_M\n25.8B MoE (~4B active) Q4_K_M, 17GB\ncaps: completion·vision·tools·thinking\nloaded ctx=73728  ~21GB  100% GPU", fillcolor="#3fb950"];
+    gpu0     [label="RTX 5080 (Blackwell, 16GB)\n12.9 / 16.3 GB used", fillcolor="#f0883e"];
+    gpu1     [label="RTX 3080 (10GB)\n7.7 / 10.2 GB used", fillcolor="#f0883e"];
+  }
+
+  // --- tool layer ---
+  tools [label="tool layer\nexec · web.search (duckduckgo)\nbrowser · canvas · file tools", fillcolor="#79c0ff"];
+
+  // --- wiring ---
+  operator -> cli;
+  cli -> gateway [label="ws RPC"];
+  cli -> cfg [label="config get/set/validate\n(reads DISK directly)", style=dashed];
+  gateway -> runner;
+  runner -> sessions [label="resolve / append"];
+  runner -> tools [label="advertise + invoke"];
+  tools -> approvals [label="exec gated", style=dashed];
+  runner -> api [label="chat turn"];
+  api -> ollama; ollama -> model;
+  model -> gpu0; model -> gpu1 [label="weights + KV split"];
+
+  cfg -> cfgmodel; cfg -> cfgprim; cfg -> cfgcomp; cfg -> bak [style=dashed,label="cp before edit"];
+  cfgprim -> gateway [label="loaded at START only\n→ restart to apply", color="#f85149", fontcolor="#f85149"];
+  cfgcomp -> runner [label="budget gate", style=dashed];
+
+  // note
+  note [label="KEY: gateway holds config IN MEMORY.\nDisk edits need `openclaw gateway restart`.\nNew sessions pin the then-current primary model.", fillcolor="#21262d", fontcolor="#c9d1d9", shape=note];
+  note -> gateway [style=invis];
+}

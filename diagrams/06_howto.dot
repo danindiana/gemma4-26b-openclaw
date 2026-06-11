@@ -1,0 +1,30 @@
+// How-to: register a new Ollama model as the OpenClaw default, end-to-end
+digraph howto {
+  rankdir=TB;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="HOW-TO — register an Ollama model as OpenClaw's default (reproducible runbook)";
+  labelloc=t; fontsize=16;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e", fontname="Helvetica", fontcolor="#8b949e", fontsize=10];
+
+  s0 [label="0. PRE-FLIGHT (raw Ollama)\ncurl /api/show  → check capabilities:[tools]\ncurl /api/chat with a test tool → tool_calls?", fillcolor="#58a6ff", shape=oval];
+  s1 [label="1. BACK UP CONFIG\ncp ~/.openclaw/openclaw.json \\\n   ~/.openclaw/openclaw.json.pre-MODEL", fillcolor="#3fb950"];
+  s2 [label="2. ADD MODEL ENTRY (python json round-trip)\nappend to .models.providers.ollama.models[]:\n{id,name, reasoning:true, input:[text],\n contextWindow:73728, params:{num_ctx:73728}}", fillcolor="#3fb950"];
+  s3 [label="3. SET DEFAULT\n.agents.defaults.model.primary =\n  ollama/<model>", fillcolor="#3fb950"];
+  s4 [label="4. VALIDATE\npython -m json.tool openclaw.json >/dev/null\nopenclaw config validate", fillcolor="#3fb950"];
+  s5 [label="5. RESTART GATEWAY (mandatory!)\nopenclaw gateway restart\n(in-memory config is otherwise stale)", fillcolor="#d29922"];
+  s6 [label="6. VERIFY MODEL SELECTION (fresh session)\nopenclaw agent --agent main \\\n  --session-key v$(date +%s) --json -m 'hi'\n→ executionTrace.winnerModel == <model>?", fillcolor="#58a6ff", shape=diamond];
+  s7 [label="7. VERIFY TOOL TURN\nopenclaw agent ... -m 'use web search for X'\n→ correct answer, stopReason:stop", fillcolor="#3fb950"];
+  ok [label="DONE — default model live\nopenclaw chat  uses it for new sessions", fillcolor="#3fb950", shape=octagon];
+
+  rb [label="ROLLBACK\ncp openclaw.json.pre-MODEL openclaw.json\nopenclaw gateway restart", fillcolor="#f85149", shape=note];
+  fixctx [label="If 'Already compacted' error →\nraise contextWindow/num_ctx (>~28k)\nthen restart + re-verify", fillcolor="#d29922", shape=note];
+
+  s0 -> s1 -> s2 -> s3 -> s4 -> s5 -> s6;
+  s6 -> s7 [label="winner == model", color="#3fb950"];
+  s6 -> fixctx [label="compaction error", color="#f85149", fontcolor="#f85149"];
+  fixctx -> s5;
+  s7 -> ok;
+  ok -> rb [style=dashed, label="if needed"];
+}

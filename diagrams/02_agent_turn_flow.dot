@@ -1,0 +1,49 @@
+// Lifecycle of one `openclaw agent` turn against gemma4:26b
+digraph agent_turn_flow {
+  rankdir=TB;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="Agent Turn Flow — one `openclaw agent` request end-to-end";
+  labelloc=t; fontsize=18;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e", fontname="Helvetica", fontcolor="#8b949e", fontsize=10];
+
+  start  [label="openclaw agent --agent main\n--session-key K -m \"...\"", fillcolor="#58a6ff", shape=oval];
+  gw     [label="gateway daemon receives RPC\n(uses IN-MEMORY config)", fillcolor="#a371f7"];
+
+  sess   [label="resolve session for key K", fillcolor="#a371f7", shape=diamond];
+  newsess[label="NEW session\n→ pin current primary\n(ollama/gemma4:26b-a4b-it-q4_K_M)", fillcolor="#3fb950"];
+  oldsess[label="EXISTING session\n→ reuse PINNED model\n(may be a stale older model!)", fillcolor="#d29922"];
+
+  model  [label="model selected", fillcolor="#79c0ff"];
+  prompt [label="build request:\nsystem prompt + tool defs\n+ transcript", fillcolor="#79c0ff"];
+
+  comp   [label="compaction check:\nest. tokens vs (contextWindow - reserveTokensFloor)", fillcolor="#d29922", shape=diamond];
+  compfail[label="over budget AND nothing to compact\n→ ERROR: 'CLI transcript compaction\nfailed ... Already compacted'", fillcolor="#f85149"];
+  compok [label="within budget\n(73728 - 20000 ≈ 53k headroom)", fillcolor="#3fb950"];
+
+  ollama [label="POST /api/chat to Ollama\nmodel=gemma4:26b  tools=[...]  stream", fillcolor="#58a6ff"];
+  decide [label="model output", fillcolor="#79c0ff", shape=diamond];
+  toolcall[label="tool_calls[] emitted\ne.g. {name:exec, args:{command}}", fillcolor="#a371f7"];
+  approve[label="exec-approval gate\n(non-interactive: surfaced, not auto-run)", fillcolor="#d29922", shape=diamond];
+  toolrun[label="tool executes → result\nappended to transcript", fillcolor="#3fb950"];
+  loop   [label="loop back to model\nwith tool result", fillcolor="#8b949e"];
+  final  [label="final assistant text\nstopReason: stop", fillcolor="#3fb950"];
+  trace  [label="--json executionTrace.winnerModel\n= gemma4:26b-a4b-it-q4_K_M\n(SOURCE OF TRUTH for what ran)", fillcolor="#a371f7", shape=note];
+
+  start -> gw -> sess;
+  sess -> newsess [label="key unseen"];
+  sess -> oldsess [label="key reused / bare call"];
+  newsess -> model; oldsess -> model;
+  model -> prompt -> comp;
+  comp -> compfail [label="ctx too small (e.g. 32768)", color="#f85149", fontcolor="#f85149"];
+  comp -> compok   [label="ctx adequate", color="#3fb950", fontcolor="#3fb950"];
+  compok -> ollama -> decide;
+  decide -> toolcall [label="needs a tool"];
+  decide -> final [label="answer ready", color="#3fb950"];
+  toolcall -> approve;
+  approve -> toolrun [label="approved", color="#3fb950"];
+  approve -> final [label="gated/denied → reported", style=dashed];
+  toolrun -> loop -> ollama;
+  final -> trace;
+}

@@ -1,0 +1,46 @@
+// How OpenClaw abstractions map onto verifiable Linux ground-truth objects
+digraph linux_groundtruth {
+  rankdir=LR;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="Relation to Linux Ground Truth — every OpenClaw concept is a thin wrapper over an OS object you can inspect";
+  labelloc=t; fontsize=16;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e", fontname="Helvetica", fontcolor="#8b949e", fontsize=10];
+
+  subgraph cluster_oc {
+    label="OpenClaw abstraction"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    a_gw   [label="gateway", fillcolor="#a371f7"];
+    a_oll  [label="model provider (ollama)", fillcolor="#a371f7"];
+    a_model[label="loaded model + context", fillcolor="#a371f7"];
+    a_cfg  [label="config (openclaw.json)", fillcolor="#a371f7"];
+    a_sess [label="agent session", fillcolor="#a371f7"];
+    a_exec [label="exec tool", fillcolor="#a371f7"];
+    a_caps [label="model capabilities\n(tools / thinking / vision)", fillcolor="#a371f7"];
+    a_prim [label="default model", fillcolor="#a371f7"];
+  }
+
+  subgraph cluster_lx {
+    label="Linux ground truth (verifiable)"; color="#30363d"; fontcolor="#c9d1d9"; style="rounded";
+    l_gw   [label="systemd unit: openclaw-gateway.service\n+ loopback socket 127.0.0.1:18789\n`systemctl status` · `ss -ltnp`", fillcolor="#3fb950"];
+    l_oll  [label="systemd unit: ollama.service\n+ TCP 127.0.0.1:11434\n`curl /api/version`", fillcolor="#3fb950"];
+    l_model[label="GGUF file mmap'd into VRAM\nKV cache on GPU0/GPU1\n`ollama ps` · `nvidia-smi`", fillcolor="#3fb950"];
+    l_cfg  [label="JSON file on ext4\natomic rename() on write\n`config-audit.jsonl` records each write", fillcolor="#3fb950"];
+    l_sess [label="JSONL files\n~/.openclaw/agents/main/sessions/*.jsonl\n(+ .trajectory.jsonl, .reset.* archives)", fillcolor="#3fb950"];
+    l_exec [label="unix-domain socket\nexec-approvals.sock + bearer token\nspawns child processes", fillcolor="#3fb950"];
+    l_caps [label="Ollama Modelfile TEMPLATE\n+ /api/show capabilities[]\n(declares tool/think support)", fillcolor="#3fb950"];
+    l_prim [label="one JSON string key\nagents.defaults.model.primary\n→ grep-able, diff-able", fillcolor="#3fb950"];
+  }
+
+  a_gw   -> l_gw;
+  a_oll  -> l_oll;
+  a_model-> l_model;
+  a_cfg  -> l_cfg;
+  a_sess -> l_sess;
+  a_exec -> l_exec;
+  a_caps -> l_caps;
+  a_prim -> l_prim;
+
+  note [label="Consequence: nothing is hidden state.\nIf the harness 'lies' (model says it is deepseek), the OS objects don't:\nexecutionTrace + ollama ps + nvidia-smi are authoritative.", fillcolor="#21262d", fontcolor="#c9d1d9", shape=note];
+  l_model -> note [style=invis];
+}

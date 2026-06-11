@@ -1,0 +1,43 @@
+// The compaction-floor gotcha: contextWindow token budget math
+digraph compaction_floor {
+  rankdir=TB;
+  bgcolor="#0d1117";
+  fontname="Helvetica"; fontcolor="#c9d1d9";
+  label="Compaction-Floor Mechanism — why contextWindow=32768 broke and 73728 (72K) works";
+  labelloc=t; fontsize=16;
+  node [fontname="Helvetica", style="filled", fontcolor="#0d1117", shape=box, margin="0.12,0.08"];
+  edge [color="#8b949e", fontname="Helvetica", fontcolor="#8b949e", fontsize=10];
+
+  rule [label="RULE: usable budget = contextWindow - reserveTokensFloor\nturn fits only if (system prompt + tool defs + transcript) <= usable budget\nreserveTokensFloor = 20000 (agents.defaults.compaction)", fillcolor="#a371f7", shape=note];
+
+  // --- broken path ---
+  subgraph cluster_bad {
+    label="contextWindow = 32768  (original plan choice)"; color="#f85149"; fontcolor="#f85149"; style="rounded";
+    b_ctx  [label="contextWindow 32768", fillcolor="#79c0ff"];
+    b_res  [label="- reserveTokensFloor 20000", fillcolor="#d29922"];
+    b_use  [label="= ~12768 usable", fillcolor="#d29922"];
+    b_over [label="system prompt + tool defs alone\nALREADY EXCEED ~12768", fillcolor="#f85149"];
+    b_try  [label="runner tries to compact transcript", fillcolor="#d29922"];
+    b_fail [label="fresh session: NOTHING to compact\n→ still over budget", fillcolor="#f85149"];
+    b_err  [label="ERROR: 'CLI transcript compaction failed\nfor ollama/gemma4:26b-a4b-it-q4_K_M:\nAlready compacted'\nturn dies before reaching Ollama", fillcolor="#f85149", shape=octagon];
+    b_ctx -> b_res -> b_use -> b_over -> b_try -> b_fail -> b_err;
+  }
+
+  // --- working path ---
+  subgraph cluster_good {
+    label="contextWindow = 73728 (72K)  (current; first fixed at 65536)"; color="#3fb950"; fontcolor="#3fb950"; style="rounded";
+    g_ctx  [label="contextWindow 73728", fillcolor="#79c0ff"];
+    g_res  [label="- reserveTokensFloor 20000", fillcolor="#d29922"];
+    g_use  [label="= ~53728 usable", fillcolor="#3fb950"];
+    g_fit  [label="system + tools + transcript\nfit with wide headroom", fillcolor="#3fb950"];
+    g_ok   [label="Ollama /api/chat runs\nstopReason: stop", fillcolor="#3fb950", shape=octagon];
+    g_ctx -> g_res -> g_use -> g_fit -> g_ok;
+  }
+
+  rule -> b_ctx [style=invis];
+  rule -> g_ctx [style=invis];
+
+  guide [label="GUIDANCE: keep contextWindow > reserveTokensFloor + system/tool overhead.\nEmpirically ~28k minimum for this OpenClaw build; 73728 (72K) chosen for comfort.\nVRAM cost is acceptable because the MoE's KV cache scales with layers/heads, not active experts.", fillcolor="#21262d", fontcolor="#c9d1d9", shape=note];
+  b_err -> guide [style=invis];
+  g_ok  -> guide [style=invis];
+}
